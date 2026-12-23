@@ -1,0 +1,67 @@
+{
+  "name": "api-insight-sdk",
+  "version": "1.3.1",
+  "description": "Node.js SDK for API Insight — automatic API failure monitoring, root cause analysis, and error grouping for Express, Fastify, NestJS, and more.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "test": "vitest run",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "api-monitoring",
+    "error-tracking",
+    "express-middleware",
+    "error-monitoring",
+    "api-errors",
+    "root-cause-analysis",
+    "error-grouping",
+    "api-insight",
+    "express",
+    "fastify",
+    "nestjs",
+    "nodejs",
+    "observability",
+    "apm",
+    "error-logging"
+  ],
+  "author": "Gopinath Natarajan",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gopi15699/api-insight-sdk.git"
+  },
+  "homepage": "https://github.com/gopi15699/api-insight-sdk#readme",
+  "bugs": {
+    "url": "https://github.com/gopi15699/api-insight-sdk/issues"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  },
+  "dependencies": {
+    "axios": "^1.23.0"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/node": "^20.10.0",
+    "express": "^4.22.3",
+    "typescript": "^5.3.2",
+    "vitest": "^4.1.12"
+  },
+  "peerDependencies": {
+    "express": ">=4.0.0"
+  },
+  "peerDependenciesMeta": {
+    "express": {
+      "optional": true
+    }
+  }
+}

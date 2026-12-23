@@ -1,0 +1,82 @@
+name: Checks
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '30 3 * * 1' # Mondays: new vulnerabilities appear without any push
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# A pull request from this repository was already checked by its push.
+# Only pull requests from forks need the second trigger.
+
+jobs:
+  sdk:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    name: SDK (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22, 24]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+
+  sdk-package:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    name: SDK as installed (Node ${{ matrix.node }}, Express ${{ matrix.express }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { node: 16, express: 4 }
+          - { node: 18, express: 5 }
+          - { node: 24, express: 4 }
+          - { node: 24, express: 5 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Pack the SDK and install it in an empty app
+        run: |
+          npm ci
+          npm run build
+          mkdir -p "$RUNNER_TEMP/app"
+          npm pack --pack-destination "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP/app"
+          npm init -y
+          npm install "$RUNNER_TEMP"/api-insight-sdk-*.tgz express@${{ matrix.express }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+      - run: node test/package-smoke.cjs "$RUNNER_TEMP/app"
+
+  vulnerabilities:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    name: Known vulnerabilities
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      # Fails on high and critical problems in what ships, not in development tools.
+      - run: npm audit --omit=dev --audit-level=high
